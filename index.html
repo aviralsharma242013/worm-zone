@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Worm Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      color: #fff;
+      text-align: center;
+    }
+    #gameCanvas {
+      display: block;
+      margin: auto;
+      background: #111;
+      border: 2px solid #0ff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let worm = [{ x: 400, y: 300 }];
+    let speed = 3;
+    let angle = 0;
+    let length = 10;
+
+    let orbs = [];
+    let obstacles = [];
+
+    function spawnOrb() {
+      orbs.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: 8,
+        color: `hsl(${Math.random() * 360}, 100%, 50%)`
+      });
+    }
+
+    function spawnObstacle() {
+      obstacles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: 25
+      });
+    }
+
+    for (let i = 0; i < 5; i++) spawnOrb();
+    for (let i = 0; i < 4; i++) spawnObstacle();
+
+    document.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      angle = Math.atan2(mouseY - worm[0].y, mouseX - worm[0].x);
+    });
+
+    function update() {
+      const head = {
+        x: worm[0].x + Math.cos(angle) * speed,
+        y: worm[0].y + Math.sin(angle) * speed
+      };
+
+      worm.unshift(head);
+      while (worm.length > length) worm.pop();
+
+      orbs.forEach((orb, i) => {
+        const dx = head.x - orb.x;
+        const dy = head.y - orb.y;
+        if (Math.sqrt(dx * dx + dy * dy) < 12) {
+          length += 5;
+          orbs.splice(i, 1);
+          spawnOrb();
+        }
+      });
+
+      obstacles.forEach((obs) => {
+        const dx = head.x - obs.x;
+        const dy = head.y - obs.y;
+        if (Math.sqrt(dx * dx + dy * dy) < obs.size) {
+          length -= 1;
+          if (length < 5) length = 5;
+        }
+      });
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < worm.length; i++) {
+        ctx.fillStyle = `hsl(${(i * 10) % 360}, 100%, 50%)`;
+        ctx.beginPath();
+        ctx.arc(worm[i].x, worm[i].y, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      orbs.forEach((orb) => {
+        ctx.fillStyle = orb.color;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orb.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      obstacles.forEach((obs) => {
+        ctx.fillStyle = "red";
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, obs.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
